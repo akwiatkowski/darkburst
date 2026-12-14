@@ -40,6 +40,10 @@ typedef struct {
     int64_t timestamp;        /* capture time, Unix seconds (camera clock, no time zone) */
     char    make[64];         /* camera maker, NUL-terminated */
     char    model[64];        /* camera model, NUL-terminated */
+    float   cam_mul[4];       /* as-shot white balance multipliers (R, G, B, G2) */
+    float   cam_xyz[3][3];    /* XYZ (D65) -> camera RGB matrix, the DNG ColorMatrix (Adobe coefficients) */
+    int32_t flip;             /* LibRaw orientation: 0 none, 3 180°, 5 90° CCW, 6 90° CW */
+    char    lens[128];        /* lens name, NUL-terminated (may be empty) */
 } db_raw_info;
 
 /* Open and decode a raw file. Returns an opaque handle, or NULL with *err set. */

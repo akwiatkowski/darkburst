@@ -32,6 +32,10 @@ struct CRawInfo
     timestamp::Int64
     make::NTuple{64,UInt8}
     model::NTuple{64,UInt8}
+    cam_mul::NTuple{4,Float32}
+    cam_xyz::NTuple{9,Float32}     # row-major 3x3
+    flip::Int32
+    lens::NTuple{128,UInt8}
 end
 
 "Raised when a raw file cannot be opened or decoded."
@@ -53,6 +57,20 @@ struct ShotMeta
     aperture::Float32       # f-number
     focal_mm::Float32       # real focal length; on Micro Four Thirds the 35 mm equivalent is 2x
     timestamp::Int64        # Unix seconds from the camera clock (no time zone)
+    lens::String            # lens name, may be empty
+end
+
+"""
+Colour and orientation data, needed to write a DNG that develops like the original.
+
+- `cam_mul`  — as-shot white balance multipliers for (R, G, B, G2), any common scale
+- `cam_xyz`  — 3x3 matrix XYZ (D65) → camera RGB; DNG calls this ColorMatrix1
+- `flip`     — LibRaw orientation code: 0 none, 3 = 180°, 5 = 90° CCW, 6 = 90° CW
+"""
+struct ColorInfo
+    cam_mul::NTuple{4,Float32}
+    cam_xyz::Matrix{Float64}
+    flip::Int32
 end
 
 """
@@ -64,6 +82,7 @@ One raw exposure: the visible Bayer mosaic plus what is needed to interpret it.
 - `cfa[p]`   — LibRaw colour index (0=R 1=G 2=B 3=G2) of 2x2 position `p` (see file header)
 - `black[p]` — black level of position `p`: the DN a pixel reports with no light at all
 - `white`    — saturation level: DN at which the pixel clips
+- `color`    — white balance, colour matrix and orientation (see `ColorInfo`)
 """
 struct RawFrame
     path::String
@@ -72,6 +91,7 @@ struct RawFrame
     black::NTuple{4,Float32}
     white::Float32
     meta::ShotMeta
+    color::ColorInfo
 end
 
 "2x2 Bayer position (1..4) of a pixel at 1-based `row`, `col`."
@@ -81,7 +101,7 @@ end
 cfa_string(frame::RawFrame)::String = String([CFA_COLOR_NAMES[c + 1] for c in frame.cfa])
 
 # NUL-terminated C char array -> String.
-function c_string(chars::NTuple{64,UInt8})::String
+function c_string(chars::NTuple{N,UInt8})::String where {N}
     bytes = collect(chars)
     stop = something(findfirst(==(0x00), bytes), length(bytes) + 1) - 1
     return String(bytes[1:stop])
@@ -120,8 +140,10 @@ function read_raw(path::AbstractString)::RawFrame
         rc == 0 || throw(shim_error(path, rc))
 
         shot = ShotMeta(c_string(meta.make), c_string(meta.model), meta.iso, meta.shutter_s,
-                        meta.aperture, meta.focal_mm, meta.timestamp)
-        return RawFrame(String(path), permutedims(buffer), meta.cfa, meta.black, meta.white, shot)
+                        meta.aperture, meta.focal_mm, meta.timestamp, c_string(meta.lens))
+        cam_xyz = Float64[meta.cam_xyz[3(r - 1) + c] for r in 1:3, c in 1:3]
+        color = ColorInfo(meta.cam_mul, cam_xyz, meta.flip)
+        return RawFrame(String(path), permutedims(buffer), meta.cfa, meta.black, meta.white, shot, color)
     finally
         ccall((:db_raw_close, LIBSHIM), Cvoid, (Ptr{Cvoid},), handle)
     end

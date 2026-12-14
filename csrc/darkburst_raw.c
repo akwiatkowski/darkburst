@@ -92,6 +92,13 @@ int32_t db_raw_info_get(void *handle, db_raw_info *out)
     /* make/model are fixed-size char arrays in LibRaw; copy and force termination. */
     strncpy(out->make, lr->idata.make, sizeof(out->make) - 1);
     strncpy(out->model, lr->idata.model, sizeof(out->model) - 1);
+    strncpy(out->lens, lr->lens.Lens, sizeof(out->lens) - 1);
+
+    for (int i = 0; i < 4; i++) out->cam_mul[i] = lr->color.cam_mul[i];
+    /* cam_xyz has a 4th row for 4-colour sensors; a Bayer RGB sensor uses the first 3. */
+    for (int r = 0; r < 3; r++)
+        for (int c = 0; c < 3; c++) out->cam_xyz[r][c] = lr->color.cam_xyz[r][c];
+    out->flip = lr->sizes.flip;
     return 0;
 }
 

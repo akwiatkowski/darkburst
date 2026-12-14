@@ -1,6 +1,6 @@
 using Darkburst
 using Random: Xoshiro, randn
-using Statistics: mean
+using Statistics: mean, median
 using Test
 
 # Real-camera tests need a raw file, which is not committed (tens of MB, personal photos).
@@ -25,12 +25,13 @@ end
         black = (100f0, 110f0, 120f0, 130f0)
         white = 1100f0
         mosaic = UInt16[100 110; 120 130] # every pixel exactly at its own black level
-        meta = ShotMeta("Test", "Synthetic", 200, 0.01, 4, 12, 0)
-        frame = RawFrame("synthetic", repeat(mosaic, 2, 2), (0, 1, 3, 2), black, white, meta)
+        meta = ShotMeta("Test", "Synthetic", 200, 0.01, 4, 12, 0, "")
+        color = ColorInfo((2, 1, 1.5, 1), [1.0 0 0; 0 1 0; 0 0 1], 0)
+        frame = RawFrame("synthetic", repeat(mosaic, 2, 2), (0, 1, 3, 2), black, white, meta, color)
         @test all(iszero, normalized(frame))
         @test cfa_string(frame) == "RGGB"
 
-        saturated = RawFrame("synthetic", fill(UInt16(1100), 4, 4), frame.cfa, black, white, meta)
+        saturated = RawFrame("synthetic", fill(UInt16(1100), 4, 4), frame.cfa, black, white, meta, color)
         @test all(≈(1), normalized(saturated))
     end
 
@@ -90,6 +91,10 @@ end
             img = normalized(frame)
             @test -0.05 < minimum(img) && maximum(img) <= 1.0001
             @test 0 < mean(img) < 1
+            @test all(>(0), frame.color.cam_mul[1:3])
+            @test any(!iszero, frame.color.cam_xyz)          # LibRaw knows this camera's colour matrix
         end
     end
+    include("test_registration.jl")
+    include("test_dng.jl")
 end
