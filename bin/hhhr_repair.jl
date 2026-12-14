@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Repair motion artifacts in an Olympus/OM handheld high-res shot using the single
 # frame the camera stores next to it (.ORI): detect where the two disagree beyond noise,
 # blend the registered ORI into those areas, write the result as a raw DNG.

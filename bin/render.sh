@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Render a raw file to JPEG with darktable-cli, optionally applying an XMP edit.
 #
 #   bin/render.sh RAW OUT.jpg [EDIT.xmp]

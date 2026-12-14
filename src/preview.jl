@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Quick-look image output without image libraries: binary PGM (grey) and PPM (colour),
 # the simplest formats there are (a text header, then raw bytes). macOS converts them
 # to PNG with `sips -s format png in.ppm --out out.png`.

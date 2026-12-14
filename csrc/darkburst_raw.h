@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /*
  * darkburst_raw — a thin, stable C layer over LibRaw.
  *

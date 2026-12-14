@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # darkburst build and batch-processing targets.
 #
 #   make shim          compile the LibRaw C layer (needed by everything else)

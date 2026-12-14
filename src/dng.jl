@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Minimal DNG writer for Bayer mosaics.
 #
 # A DNG is a TIFF file: an 8-byte header, then IFDs ("image file directories", lists of

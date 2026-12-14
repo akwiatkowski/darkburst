@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Reading camera raw files through the darkburst_raw C shim (csrc/).
 #
 # A raw file holds the sensor's *mosaic*: every photosite sits behind one colour

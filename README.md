@@ -150,3 +150,9 @@ test/   test suite (synthetic data, plus real files when available)
 bin/    command-line tools: hhhr_repair.jl, rawinfo.jl
 docs/   images for this README
 ```
+
+## License
+
+GPL-3.0-or-later, see [LICENSE](LICENSE). The same licence as darktable, so the code can
+later move into a darktable module unchanged. LibRaw, used for reading raw files, is
+dual-licensed LGPL-2.1 / CDDL-1.0; LGPL-2.1 is compatible with GPLv3.

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /*
  * darkburst_raw.c — implementation of the LibRaw shim (see darkburst_raw.h).
  *

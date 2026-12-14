@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Noise measurement on Bayer mosaics.
 #
 # This is how we will judge every later step ("is the merge actually better?"),

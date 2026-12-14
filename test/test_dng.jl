@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Tests for the Bayer-domain blend and the DNG writer.
 
 synthetic_frame(mosaic; cfa=(Int32(0), Int32(1), Int32(3), Int32(2))) = RawFrame(

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Motion detection between two registered images of the same moment.
 #
 # Idea: after registration, a static scene differs between the two images only by

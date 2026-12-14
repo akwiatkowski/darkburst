@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Tests for image operations, registration and motion detection on synthetic data.
 
 # Smooth random texture: white noise blurred, like natural image structure.

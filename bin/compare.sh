@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Build side-by-side comparisons from the three renders in DIR:
 #   render_single.jpg (camera's .ORI), render_hhhr.jpg (camera's high-res), render_repaired.jpg
 #

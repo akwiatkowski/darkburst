@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Repair motion artifacts in a high-res mosaic by blending in a registered single frame.
 #
 # Everything stays a Bayer mosaic: for each HHHR photosite we sample the *same colour*

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Print raw metadata and noise of the centre patch.
 #
 #   mise exec -- julia --project=. bin/rawinfo.jl FRAME.ORF            # one frame: in-frame noise

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Geometric registration of two images of the same scene.
 #
 # Use case: the HHHR ORF and its companion ORI are the same moment seen at two

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Basic image operations on single-channel Float32 images, indexed [row, col].
 #
 # Kept deliberately small and dependency-free: these are the building blocks the
