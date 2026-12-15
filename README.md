@@ -12,7 +12,7 @@ as usual.
 > into a darktable module.
 
 - **No reshoot.** Uses the `.ORI` frame the camera stores anyway.
-- **Stays raw.** The output is a Bayer-mosaic DNG. Your existing darktable edit (`.ORF.xmp`) applies to it unchanged, with identical geometry (checked with darktable 5.4.1).
+- **Stays raw.** The output is a Bayer-mosaic DNG. The batch applies the same darktable edit (`.ORF.xmp`) to both renders, but their final dimensions can differ.
 - **Only where needed.** A pixel changes only where the two frames differ by more than the measured sensor noise. On the example shot, 67 % of photosites are bit-identical to the camera's high-res file.
 - **Precise.** The single frame aligns to the high-res one with 0.33 px RMS error.
 - **Fast.** About 10 s per 50 MP OM-1 shot on an Apple M4 Pro.
@@ -95,24 +95,33 @@ Tested on macOS with Apple Silicon only: the Makefile builds a `.dylib`.
 
 ## Repairing your shots
 
-1. Put each high-res shot with its single frame, and optionally your darktable edit, into a set folder:
+1. Put each high-res shot with its single frame, and optionally your darktable edit, into a set folder
+   outside the repository:
    ```
-   input/hhhr/<set>/P5030063.ORF
-   input/hhhr/<set>/P5030063.ORI
-   input/hhhr/<set>/P5030063.ORF.xmp     (optional)
+   <shots>/<set>/P5030063.ORF
+   <shots>/<set>/P5030063.ORI
+   <shots>/<set>/P5030063.ORF.xmp     (optional)
    ```
-   Camera files are git-ignored and are never committed.
-2. Run everything (`-j4` processes four shots in parallel):
+   `<shots>` defaults to `~/projects/llm/input/photo/hhhr`; point `HHHR_IN` at your own folder.
+   It must be a real directory, not a symlink (darktable-cli will not export symlinked files).
+2. Run the batch serially to leave CPU headroom:
    ```sh
-   make -j4 hhhr
+   make hhhr HHHR_IN=/path/to/shots
    ```
+   darktable and ImageMagick default to two worker threads per invocation. Set
+   `DARKTABLE_THREADS=1 MAGICK_THREAD_LIMIT=1` for lighter runs, or pass `-j2` to
+   make if you want to run two jobs at once.
 3. Look at the results in `output/hhhr/<set>/<NAME>/`:
    - **`<NAME>_repaired.dng`**: the repaired raw file to develop (uncompressed, about 100 MB at 50 MP).
    - **`compare_center.jpg`**, **`compare_full.jpg`**: single frame, high-res and repaired side by side, all rendered with the same edit.
    - **`overview_mask.png`**: where the repair happened.
    - `render_*.jpg`, `overview_*.png`, `crop_*.png`, `repair.log`, `stats.tsv`: renders, diagnostics, statistics.
 
-   `output/hhhr/summary.tsv` collects the statistics of all shots.
+   Open `output/hhhr/review.html` for the batch statistics, motion masks, and registered
+   greyscale crops at the most-masked window. `output/hhhr/summary.tsv` includes a green
+   checkerboard proxy (`grid_hhhr_rms`, `grid_repaired_rms`) on the fully masked interior.
+   It measures the difference between Bayer green phases in normalised raw units; real
+   texture and noise also contribute. Compare the readings within a shot, not between shots.
 
 Other targets: `make hhhr-repair` builds only the DNGs (no darktable needed), `make hhhr-list`
 shows the shots found, and `make -B hhhr` forces a full rerun. A single shot can also be
@@ -160,7 +169,10 @@ only by detected motion.
 
 ## Known limitations
 
-- **Tested on one shot** (OM-1). The thresholds are not tuned on a wider set yet.
+- **Limited camera coverage.** The batch has run on seven shots (five OM-1, two E-M1 III);
+  the thresholds have not been tuned on a larger set.
+- **Export geometry.** With darktable 5.4.1, the OM-1 repaired exports were 8158 px wide
+  versus 8168 px for the ORF with the same edit; E-M1 III exports also differed.
 - **Partial repairs at mask edges.** Thin, low-contrast moving parts (the birch above) can
   escape the mask and keep faint ghosts.
 - **Repaired areas are 20 MP**, with the single frame's noise.

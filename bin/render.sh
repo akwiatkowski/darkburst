@@ -36,8 +36,10 @@ config="build/darktable-config/$(echo "$out" | tr '/' '_')"
 mkdir -p "$config"
 log="${out%.jpg}.log"
 
+# darktable's documented -t caps OpenMP workers per export, independently of make -j.
+threads=${DARKTABLE_THREADS:-2}
 status=0
-"$dt" "$raw" ${xmp:+"$xmp"} "$out" --core --configdir "$config" --library :memory: >"$log" 2>&1 || status=$?
+"$dt" "$raw" ${xmp:+"$xmp"} "$out" --core -t "$threads" --configdir "$config" --library :memory: >"$log" 2>&1 || status=$?
 [[ -n "$link" ]] && rm -f "$link"
 
 if [[ $status -ne 0 || ! -f "$out" ]]; then

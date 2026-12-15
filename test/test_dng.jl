@@ -28,6 +28,20 @@ synthetic_frame(mosaic; cfa=(Int32(0), Int32(1), Int32(3), Int32(2))) = RawFrame
     @test shifted[3, 3] ≈ (source_img[3, 2] + source_img[3, 4]) / 2
 end
 
+@testset "green grid RMS ignores ramps and excludes mask edges" begin
+    frame = synthetic_frame(zeros(UInt16, 10, 10))
+    ramp = [Float32(r + c) / 64 for r in 1:10, c in 1:10]
+    grid = copy(ramp)
+    grid[1:2:end, 2:2:end] .+= 0.125f0
+    mask = zeros(Float32, 5, 5)
+    @test isequal(Darkburst.green_grid_rms(frame, ramp, grid, mask), (missing, missing, 0))
+    mask[2:4, 2:4] .= 1
+    @test Darkburst.green_grid_rms(frame, ramp, grid, mask) == (0, 0.125, 1)
+    # A stronger artifact beside the mask must not influence the measurement.
+    grid[1, 2] += 1
+    @test Darkburst.green_grid_rms(frame, ramp, grid, mask) == (0, 0.125, 1)
+end
+
 @testset "to_dn inverts normalized" begin
     rng = Xoshiro(9)
     mosaic = rand(rng, UInt16(254):UInt16(4095), 8, 8)

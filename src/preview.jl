@@ -12,8 +12,7 @@ the 99.5th percentile, so a few specular highlights do not darken the preview), 
 apply gamma 1/2.2 (approximately the sRGB transfer curve). NaN becomes 0.
 """
 function tone(img::AbstractMatrix{<:Real}; white::Union{Nothing,Real}=nothing)::Matrix{Float32}
-    finite = filter(!isnan, vec(img))
-    w = white === nothing ? quantile(finite, 0.995) : white
+    w = white === nothing ? quantile(filter(!isnan, vec(img)), 0.995) : white
     return [isnan(v) ? 0f0 : clamp(Float32(v / w), 0f0, 1f0)^(1 / 2.2f0) for v in img]
 end
 

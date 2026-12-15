@@ -128,7 +128,8 @@ function write_dng(path::AbstractString, frame::RawFrame, mosaic::AbstractMatrix
     all(>(0), color.cam_mul[1:3]) || throw(ArgumentError("white balance multipliers missing: $(color.cam_mul)"))
     any(!iszero, color.cam_xyz) || throw(ArgumentError("colour matrix missing for $(m.make) $(m.model)"))
 
-    pixels = le_bytes(vec(permutedims(mosaic)))           # row-major, 16-bit little-endian
+    pixels = permutedims(mosaic)                         # one copy in TIFF row-major order
+    htol(UInt16(1)) == 1 || map!(htol, pixels, pixels)     # TIFF header declares little-endian
     # AsShotNeutral: camera RGB of a neutral grey, i.e. the inverse WB multipliers, green = 1.
     neutral = [color.cam_mul[2] / color.cam_mul[i] for i in 1:3]
     black = collect(frame.black)
@@ -158,7 +159,7 @@ function write_dng(path::AbstractString, frame::RawFrame, mosaic::AbstractMatrix
         entry_short(274, [tiff_orientation(color.flip)]), # Orientation
         entry_short(277, [1]),                            # SamplesPerPixel
         entry_long(278, [rows]),                          # RowsPerStrip: one strip
-        entry_long(279, [length(pixels)]),                # StripByteCounts
+        entry_long(279, [sizeof(pixels)]),                # StripByteCounts
         entry_short(284, [1]),                            # PlanarConfiguration: chunky
         entry_ascii(305, software),
         entry_short(33421, [2, 2]),                       # CFARepeatPatternDim

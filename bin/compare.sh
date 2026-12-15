@@ -11,6 +11,9 @@
 #                       cropped to the same scene area and upscaled (Lanczos) to match
 set -euo pipefail
 
+# ImageMagick has its own worker pool; keep each comparison modest by default.
+export MAGICK_THREAD_LIMIT=${MAGICK_THREAD_LIMIT:-2}
+
 dir=$1
 single="$dir/render_single.jpg"
 hhhr="$dir/render_hhhr.jpg"

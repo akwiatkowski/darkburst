@@ -89,6 +89,16 @@ end
             @test size(frame.mosaic, 1) > 1000 && size(frame.mosaic, 2) > 1000
             @test sort(collect(cfa_string(frame))) == ['B', 'G', 'G', 'R']
             @test all(b -> 0 <= b < frame.white, frame.black)
+            exiftool = Sys.which("exiftool")
+            if exiftool !== nothing && frame.meta.model in ("OM-1", "E-M1MarkIII") &&
+               uppercase(splitext(path)[2]) in (".ORF", ".ORI")
+                # These Olympus raws expose BlackLevel2 and ValidBits, but no WhiteLevel tag.
+                levels = read(`$exiftool -n -T -BlackLevel2 -ValidBits $path`, String)
+                black, valid_bits = split(strip(levels), '\t')
+                @test frame.black == Tuple(parse.(Float32, split(black)))
+                # Olympus ValidBits gives the sample precision; (2^bits - 1) is the code ceiling.
+                @test frame.white == (1 << parse(Int, first(split(valid_bits)))) - 1
+            end
             img = normalized(frame)
             @test -0.05 < minimum(img) && maximum(img) <= 1.0001
             @test 0 < mean(img) < 1

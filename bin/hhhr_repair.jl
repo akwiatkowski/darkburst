@@ -71,7 +71,8 @@ function main(args::Vector{String})::Nothing
     @printf("gain HHHR/ORI %.4f, noise model σ² = %.3g + %.3g·L, median score %.3f\n",
             analysis.gain, analysis.noise_a, analysis.noise_b,
             Darkburst.median(filter(!isnan, vec(analysis.score))))
-    @printf("masked: %.2f %% of the frame (mask > 0.5)\n", 100 * count(>(0.5), mask) / length(mask))
+    masked_pct = 100 * count(>(0.5), mask) / length(mask)
+    @printf("masked: %.2f %% of the frame (mask > 0.5)\n", masked_pct)
 
     white = Darkburst.quantile(filter(!isnan, vec(target)), 0.995)
     small(img) = box_downscale(replace(img, NaN32 => 0f0), OVERVIEW_FACTOR)
@@ -91,11 +92,17 @@ function main(args::Vector{String})::Nothing
     write_pgm(joinpath(outdir, "crop_score.pgm"), clamp.(replace(analysis.score[rows, cols], NaN32 => 0f0) ./ SCORE_WHITE, 0, 1))
     write_overlay(joinpath(outdir, "crop_mask.ppm"), crop_target, mask[rows, cols])
 
+    repaired = blend_mosaic(hhhr, hhhr_img, ori, ori_img, map, mask, analysis.gain)
+    full_rows = (2 * first(rows) - 1):(2 * last(rows))
+    full_cols = (2 * first(cols) - 1):(2 * last(cols))
+    crop_repaired = bin_quads(view(repaired, full_rows, full_cols))
+    write_pgm(joinpath(outdir, "crop_repaired.pgm"), tone(crop_repaired; white))
+    grid_hhhr, grid_repaired, grid_samples = Darkburst.green_grid_rms(hhhr, hhhr_img, repaired, mask)
+
     for f in readdir(outdir; join=true)
         endswith(f, r"\.p[gp]m") && push!(written, to_png(f))
     end
     dng = joinpath(outdir, splitext(basename(hhhr_path))[1] * "_repaired.dng")
-    repaired = blend_mosaic(hhhr, hhhr_img, ori, ori_img, map, mask, analysis.gain)
     write_dng(dng, hhhr, to_dn(hhhr, repaired))
     copy_vendor_metadata(hhhr_path, dng)      # darktable needs them for identical lens correction
     push!(written, dng)
@@ -108,8 +115,11 @@ function main(args::Vector{String})::Nothing
         "scale_hhhr_per_ori" => @sprintf("%.4f", 1 / scale),
         "rotation_deg" => @sprintf("%.4f", rotation),
         "gain" => @sprintf("%.4f", analysis.gain),
-        "masked_pct" => @sprintf("%.2f", 100 * count(>(0.5), mask) / length(mask)),
+        "masked_pct" => @sprintf("%.2f", masked_pct),
         "seconds" => @sprintf("%.1f", time() - started),
+        "grid_hhhr_rms" => (ismissing(grid_hhhr) ? "NA" : @sprintf("%.6f", grid_hhhr)),
+        "grid_repaired_rms" => (ismissing(grid_repaired) ? "NA" : @sprintf("%.6f", grid_repaired)),
+        "grid_samples" => string(grid_samples),
     ]
     open(joinpath(outdir, "stats.tsv"), "w") do io
         println(io, join(first.(stats), '\t'))

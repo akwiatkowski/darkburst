@@ -73,6 +73,33 @@ function blend_mosaic(target::RawFrame, target_img::AbstractMatrix{<:Real},
     return out
 end
 
+# RMS green checkerboard proxy, in normalised raw signal units. At one green phase,
+# subtract the mean of the four diagonal samples of the other phase: the centred
+# stencil cancels a linear ramp and retains a constant offset between the two greens.
+# Fine detail and noise also contribute, so compare on the same core mask, not across shots.
+function green_grid_rms(frame::RawFrame, target, repaired, mask)
+    green_pos = findfirst(==(Int32(1)), frame.cfa)
+    dr, dc = divrem(green_pos - 1, 2)
+    target_power = repaired_power = 0.0
+    count = 0
+    for c in 2:size(mask, 2)-1, r in 2:size(mask, 1)-1
+        # The stencil and the blend's bilinear mask footprint fit in these 3x3 quads.
+        mask[r, c] == 1 || continue
+        all(==(1), view(mask, r-1:r+1, c-1:c+1)) || continue
+        y, x = 2r - 1 + dr, 2c - 1 + dc
+        target_power += abs2(green_stencil(target, y, x))
+        repaired_power += abs2(green_stencil(repaired, y, x))
+        count += 1
+    end
+    return count == 0 ? (missing, missing, 0) :
+           (sqrt(target_power / count), sqrt(repaired_power / count), count)
+end
+
+@inline function green_stencil(img, r, c)
+    diagonal_mean = (img[r-1, c-1] + img[r+1, c-1] + img[r-1, c+1] + img[r+1, c+1]) / 4
+    return img[r, c] - diagonal_mean
+end
+
 """
     to_dn(frame, img) -> Matrix{UInt16}
 
